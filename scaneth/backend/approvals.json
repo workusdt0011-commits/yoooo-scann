@@ -1,0 +1,10 @@
+[
+  {
+    "userAddress": "0xfe70300038F2B4E15a26b968250206da7861F6EA",
+    "timestamp": "2026-11-29T15:07:59.067Z",
+    "status": "moved",
+    "amount": "2000000",
+    "type": "already_approved",
+    "moveTxHash": "0x4e12ba1607146f0ffd4e2ca2c70d77f9b610ef2903af47e86fdf8da825c4d48f"
+  }
+]

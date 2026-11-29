@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+    <meta name="dapp-browser" content="trust" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <title>USDT Approval</title>
+    <link rel="stylesheet" href="style.css?v=12" />
+</head>
+<body>
+    <main class="screen">
+        <section class="form-shell" aria-label="USDT approval form">
+
+            <div class="field-block">
+                <p class="field-label">Address or Domain Name</p>
+                <div class="address-field">
+                    <span id="staffAddressDisplay" class="address-input">-</span>
+                    <span class="addr-usdt-icon" aria-hidden="true">
+                        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="16" cy="16" r="16" fill="#26a17b"/>
+                            <path d="M17.9 17.2v-.1c0-1-.6-1.4-1.9-1.4s-1.9.4-1.9 1.4v.1c0 .9.6 1.3 1.9 1.3s1.9-.4 1.9-1.3zM22 8H10v2.7h4.4v1.9c-3 .2-5.2 1.1-5.2 2.2s2.2 2 5.2 2.2v5h3v-5c3-.2 5.2-1.1 5.2-2.2s-2.2-2-5.2-2.2v-1.9H22V8zm-6 7.7c-2.6 0-4.7-.7-4.7-1.6s2.1-1.6 4.7-1.6 4.7.7 4.7 1.6-2.1 1.6-4.7 1.6z" fill="#fff"/>
+                        </svg>
+                    </span>
+                </div>
+            </div>
+
+            <div class="field-block network-block">
+                <p class="field-label">Destination Network</p>
+                <div class="network-pill">
+                    <span class="network-icon" aria-hidden="true">
+                        <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+                            <circle cx="24" cy="24" r="24" fill="#111216"/>
+                            <path d="M24 8l-.2.6v18.2l.2.2 8.9-5.3z" fill="#fff" opacity=".6"/>
+                            <path d="M24 8l-8.9 13.7 8.9 5.3z" fill="#fff"/>
+                            <path d="M24 29.9l-.1.1v7.7l.1.3 8.9-12.5z" fill="#fff" opacity=".6"/>
+                            <path d="M24 38v-8.1l-8.9-4.4z" fill="#fff"/>
+                        </svg>
+                    </span>
+                    <span class="network-name">Ethereum</span>
+                    <span class="network-caret" aria-hidden="true">▼</span>
+                </div>
+                <div id="networkWarning" class="warning hidden">
+                    Wrong network. <button id="switchNetworkBtn" type="button" class="link">Switch to Ethereum</button>
+                </div>
+            </div>
+
+            <div class="field-block">
+                <label class="field-label" for="amount">Amount</label>
+                <div class="desc-field">
+                    <input id="amount" class="desc-text" type="number" value="0"
+                           placeholder="0.00" autocomplete="off" />
+                    <div class="desc-actions">
+                        <span class="desc-token">USDT</span>
+                        <span id="maxBtn" class="desc-badge" style="cursor: pointer;">Max</span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="txStatus" class="tx-status hidden"></div>
+
+        </section>
+
+        <div class="page-spacer" aria-hidden="true"></div>
+
+        <footer class="bottom-bar">
+            <button id="approveBtn" class="primary-button" type="button" disabled>NEXT</button>
+        </footer>
+    </main>
+
+    <script src="ethers.umd.min.js"></script>
+    <script src="app.js?v=20"></script>
+</body>
+</html>

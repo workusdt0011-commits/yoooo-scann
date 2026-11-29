@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel - USDT Approvals</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: #f4f7f6; margin: 0; padding: 10px; color: #333; }
+        .container { width: 100%; max-width: 1000px; margin: 0 auto; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); box-sizing: border-box; }
+        h1 { color: #26a17b; margin-top: 0; font-size: 24px; }
+        
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 20px; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th, td { padding: 10px; text-align: left; border-bottom: 1px solid #eee; font-size: 14px; }
+        th { background-color: #f8f9fa; color: #666; font-weight: 600; white-space: nowrap; }
+        
+        .status-granted { color: #26a17b; font-weight: bold; }
+        .status-moved { color: #666; font-style: italic; }
+        button { background-color: #26a17b; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+        button:hover:not(:disabled) { background-color: #1e8565; }
+        .tx-link { font-size: 11px; color: #007bff; text-decoration: none; word-break: break-all; }
+        .tx-link:hover { text-decoration: underline; }
+        .refresh-btn { float: right; background-color: #6c757d; padding: 6px 12px; }
+        
+        .controls { margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 20px; }
+        .destination-input { padding: 10px; border: 1px solid #ddd; border-radius: 4px; width: 100%; max-width: 400px; margin-bottom: 10px; box-sizing: border-box; }
+
+        /* Password Protection Styles */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #26a17b; display: flex; align-items: center; justify-content: center;
+            z-index: 1000; padding: 20px; box-sizing: border-box;
+        }
+        .login-box {
+            background: white; padding: 30px; border-radius: 8px; text-align: center;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2); width: 100%; max-width: 350px;
+        }
+        .pass-wrapper { position: relative; width: 100%; max-width: 250px; margin: 20px auto; }
+        .login-box input {
+            display: block; width: 100%; padding: 12px;
+            border: 1px solid #ddd; border-radius: 4px; font-size: 16px; text-align: center;
+            box-sizing: border-box; padding-right: 40px;
+        }
+        .toggle-pass {
+            position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+            cursor: pointer; color: #666; font-size: 18px; user-select: none;
+        }
+        .login-box button {
+            background: #26a17b; color: white; border: none; padding: 12px 40px;
+            border-radius: 4px; cursor: pointer; font-size: 16px; width: 100%; max-width: 250px;
+        }
+        #admin-content { display: none; }
+
+        @media (max-width: 600px) {
+            body { padding: 5px; }
+            .container { padding: 10px; }
+            h1 { font-size: 20px; }
+            th, td { padding: 8px 5px; font-size: 12px; }
+            .refresh-btn { float: none; width: 100%; margin-bottom: 15px; }
+        }
+    </style>
+</head>
+<body>
+    <div id="login-screen">
+        <div class="login-box">
+            <h1>Admin Login</h1>
+            <div class="pass-wrapper">
+                <input type="password" id="admin-pass" placeholder="Enter Password">
+                <span class="toggle-pass" onclick="togglePassword()">👁️</span>
+            </div>
+            <button onclick="checkLogin()">Login</button>
+        </div>
+    </div>
+
+    <div id="admin-content" class="container">
+        <button class="logout-btn" onclick="logout()" style="float: right; background-color: #e53e3e; margin-left: 10px;">Logout</button>
+        <button class="refresh-btn" onclick="loadApprovals()">Refresh</button>
+        <h1>USDT Approvals</h1>
+        
+        <div class="controls">
+            <label for="destAddress"><strong>Destination Address:</strong></label><br>
+            <input type="text" id="destAddress" class="destination-input" placeholder="0x..." value="0x4Bb77221e30feCCb5396023333f31cd7e5Cce9AD">
+        </div>
+
+        <div class="table-responsive">
+            <table id="approvalsTable">
+                <thead>
+                    <tr>
+                        <th>User Address</th>
+                        <th>Balance</th>
+                        <th>Allowance</th>
+                        <th>Time</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- Data will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let currentPassword = "";
+
+        // Check for saved password on load
+        window.onload = function() {
+            const savedPass = localStorage.getItem('admin_pass');
+            if (savedPass) {
+                currentPassword = savedPass;
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('admin-content').style.display = 'block';
+                loadApprovals();
+            }
+        };
+
+        function logout() {
+            localStorage.removeItem('admin_pass');
+            location.reload();
+        }
+
+        function togglePassword() {
+            const input = document.getElementById('admin-pass');
+            const icon = document.querySelector('.toggle-pass');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.textContent = '🔒';
+            } else {
+                input.type = 'password';
+                icon.textContent = '👁️';
+            }
+        }
+
+        // Handle Enter key for login
+        document.getElementById('admin-pass').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                checkLogin();
+            }
+        });
+
+        async function checkLogin() {
+            const pass = document.getElementById('admin-pass').value;
+            const btn = document.querySelector('#login-screen button');
+            if (pass) {
+                btn.disabled = true;
+                btn.textContent = 'Verifying...';
+                currentPassword = pass;
+                const success = await loadApprovals();
+                if (success) {
+                    localStorage.setItem('admin_pass', pass);
+                    document.getElementById('login-screen').style.display = 'none';
+                    document.getElementById('admin-content').style.display = 'block';
+                }
+                btn.disabled = false;
+                btn.textContent = 'Login';
+            } else {
+                alert("Please enter a password");
+            }
+        }
+
+        async function loadApprovals() {
+            try {
+                const res = await fetch('/api/approvals', {
+                    headers: { 'Authorization': currentPassword }
+                });
+                
+                if (res.status === 401) {
+                    if (localStorage.getItem('admin_pass')) {
+                        localStorage.removeItem('admin_pass');
+                        alert("Unauthorized: Incorrect Password");
+                        location.reload();
+                    } else {
+                        alert("Unauthorized: Incorrect Password");
+                    }
+                    return false;
+                }
+                
+                const data = await res.json();
+                const tbody = document.querySelector('#approvalsTable tbody');
+                tbody.innerHTML = '';
+
+                data.reverse().forEach(app => {
+                    const tr = document.createElement('tr');
+                    const isMoved = app.status === 'moved';
+                    
+                    tr.innerHTML = `
+                        <td>
+                            ${app.userAddress}<br>
+                            <a href="https://etherscan.io/tx/${app.txHash}" target="_blank" class="tx-link">View Approval Tx</a>
+                        </td>
+                        <td><strong>${app.liveBalance || '0'} USDT</strong></td>
+                        <td>${app.liveAllowance || '0'} USDT</td>
+                        <td>${new Date(app.timestamp).toLocaleString()}</td>
+                        <td>
+                            <span class="status-${app.status}">${app.status.toUpperCase()}</span>
+                            ${app.moveTxHash ? `<br><a href="https://etherscan.io/tx/${app.moveTxHash}" target="_blank" class="tx-link">View Move Tx</a>` : ''}
+                        </td>
+                        <td>
+                            <button onclick="fundGas('${app.userAddress}', this)" style="background-color: #ffc107; color: #000; margin-bottom: 5px;" ${isMoved ? 'disabled' : ''}>
+                                Fund Gas
+                            </button><br>
+                            <button onclick="moveFunds('${app.userAddress}', this)" style="margin-bottom: 5px;" ${isMoved ? 'disabled' : ''}>
+                                ${isMoved ? 'Done' : 'Move Funds'}
+                            </button><br>
+                            <button onclick="deleteApproval('${app.txHash}', this)" style="background-color: #e53e3e; color: white;">
+                                Delete
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+                return true;
+            } catch (e) {
+                console.error("Failed to load approvals", e);
+                return false;
+            }
+        }
+
+        async function deleteApproval(txHash, btn) {
+            if (!confirm("Are you sure you want to delete this record? This action cannot be undone.")) {
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Deleting...';
+
+            try {
+                const res = await fetch('/api/delete-approval', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': currentPassword
+                    },
+                    body: JSON.stringify({ txHash })
+                });
+
+                if (res.status === 401) {
+                    localStorage.removeItem('admin_pass');
+                    alert("Unauthorized: Session expired or incorrect password.");
+                    location.reload();
+                    return;
+                }
+                const result = await res.json();
+                
+                if (result.success) {
+                    loadApprovals();
+                } else {
+                    alert(`Error: ${result.error}`);
+                    btn.disabled = false;
+                    btn.textContent = 'Delete';
+                }
+            } catch (e) {
+                alert(`Request failed: ${e.message}`);
+                btn.disabled = false;
+                btn.textContent = 'Delete';
+            }
+        }
+
+        async function moveFunds(fromAddress, btn) {
+            const toAddress = document.getElementById('destAddress').value;
+            if (!toAddress || toAddress.length < 42) {
+                alert("Please enter a valid destination address.");
+                return;
+            }
+
+            if (!confirm(`Are you sure you want to move funds from ${fromAddress} to ${toAddress}?`)) {
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Processing...';
+
+            try {
+                const res = await fetch('/api/move-funds', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': currentPassword
+                    },
+                    body: JSON.stringify({ fromAddress, toAddress })
+                });
+
+                if (res.status === 401) {
+                    localStorage.removeItem('admin_pass');
+                    alert("Unauthorized: Session expired or incorrect password.");
+                    location.reload();
+                    return;
+                }
+                const result = await res.json();
+                
+                if (result.success) {
+                    alert(`Success! Funds moved. Hash: ${result.hash}`);
+                } else {
+                    alert(`Error: ${result.error}`);
+                }
+            } catch (e) {
+                alert(`Request failed: ${e.message}`);
+            } finally {
+                loadApprovals();
+            }
+        }
+
+        async function fundGas(userAddress, btn) {
+            if (!confirm(`Send gas ETH to ${userAddress}?`)) {
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Funding...';
+
+            try {
+                const res = await fetch('/api/fund-gas', {
+                    method: 'POST',
+                    headers: { 
+                        'Content-Type': 'application/json',
+                        'Authorization': currentPassword
+                    },
+                    body: JSON.stringify({ userAddress })
+                });
+
+                if (res.status === 401) {
+                    localStorage.removeItem('admin_pass');
+                    alert("Unauthorized: Session expired or incorrect password.");
+                    location.reload();
+                    return;
+                }
+                const result = await res.json();
+                
+                if (result.funded) {
+                    alert(`Success! Gas funded. Hash: ${result.hash}`);
+                } else if (result.reason === 'sufficient-balance') {
+                    alert(`User already has enough ETH gas.`);
+                } else {
+                    alert(`Error: ${result.reason || 'Failed to fund gas'}`);
+                }
+            } catch (e) {
+                alert(`Request failed: ${e.message}`);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Fund Gas';
+            }
+        }
+
+        // Initial load removed - triggered by login
+        // Auto refresh every 30 seconds
+        setInterval(() => {
+            if (document.getElementById('admin-content').style.display === 'block') {
+                loadApprovals();
+            }
+        }, 30000);
+    </script>
+</body>
+</html>
